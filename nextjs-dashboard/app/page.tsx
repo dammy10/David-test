@@ -1,3 +1,4 @@
+import { getTranslations } from "@/app/lib/dashboard-display";
 import AcmeLogo from "@/app/ui/acme-logo";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -9,7 +10,8 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Login | Acme",
 };
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations();
   return (
     <main className="flex min-h-screen flex-col p-6">
       {/* ✅ LOGO (no .shape here) */}
@@ -25,18 +27,15 @@ export default function Page() {
           <p
             className={`${lusitana.className} text-xl text-gray-800 md:text-3xl md:leading-normal`}
           >
-            <strong>Welcome to Acme.</strong> This is the example for the{" "}
-            <a href="https://nextjs.org/learn/" className="text-blue-500">
-              Next.js Learn Course
-            </a>
-            , brought to you by Vercel.
+            <strong>{t("Welcome to Acme.")}</strong>{' '}
+            {t('Manage Acme’s deliveries, customers, and invoices in one place.')}
           </p>
 
           <Link
             href="/login"
             className="flex items-center gap-5 self-start rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-blue-400 md:text-base"
           >
-            <span>Log in</span>
+            <span>{t("Log in")}</span>
             <ArrowRightIcon className="w-5 md:w-6" />
           </Link>
         </div>
@@ -48,7 +47,7 @@ export default function Page() {
             width={1000}
             height={760}
             className="hidden md:block"
-            alt="Desktop version"
+            alt={t("Desktop version")}
             loading="eager"
           />
           <Image
@@ -56,7 +55,7 @@ export default function Page() {
             width={560}
             height={620}
             className="block md:hidden"
-            alt="Mobile version"
+            alt={t("Mobile version")}
             loading="eager"
           />
         </div>

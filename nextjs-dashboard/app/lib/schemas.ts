@@ -31,3 +31,7 @@ export const CustomerSchema = z.object({
     message: 'Choose one of the available avatars.',
   }),
 });
+
+export const OrderCustomerSchema = CustomerSchema.pick({ name: true, email: true }).extend({
+  email: CustomerSchema.shape.email.or(z.literal('')).transform((value) => value || null),
+});

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/app/ui/preferences-provider";
 
 import { CustomerField, InvoiceForm } from "@/app/lib/definitions";
 import {
@@ -15,11 +16,14 @@ import { useActionState } from 'react';
 
 export default function EditInvoiceForm({
   invoice,
+  itemized,
   customers,
 }: {
   invoice: InvoiceForm;
+  itemized: boolean;
   customers: CustomerField[];
 }) {
+  const t = useTranslations();
  const initialState: State = { message: null, errors: {} };
   const updateInvoiceWithId = updateInvoice.bind(null, invoice.id);
   const [state, formAction] = useActionState(updateInvoiceWithId, initialState);
@@ -27,11 +31,12 @@ export default function EditInvoiceForm({
 
   return (
     <form action={formAction}>
+      {invoice.recurring_bill_id && <input type="hidden" name="customerId" value={invoice.customer_id} />}
       <div className="rounded-md bg-gray-50 p-4 md:p-6">
         {/* Customer Name */}
         <div className="mb-4">
           <label htmlFor="customer" className="mb-2 block text-sm font-medium">
-            Choose customer
+            {t("Choose customer")}
           </label>
           <div className="relative">
             <select
@@ -39,10 +44,11 @@ export default function EditInvoiceForm({
               name="customerId"
               className="peer block w-full cursor-pointer rounded-md border border-gray-200 py-2 pl-10 text-sm outline-2 placeholder:text-gray-500"
               defaultValue={invoice.customer_id}
+              disabled={Boolean(invoice.recurring_bill_id)}
               aria-describedby="customer-error"
             >
               <option value="" disabled>
-                Select a customer
+                {t("Select a customer")}
               </option>
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>
@@ -64,7 +70,7 @@ export default function EditInvoiceForm({
         {/* Invoice Amount */}
         <div className="mb-4">
           <label htmlFor="amount" className="mb-2 block text-sm font-medium">
-            Choose an amount
+            {itemized ? t("Invoice total") : t("Choose an amount")}
           </label>
           <div className="relative mt-2 rounded-md">
             <div className="relative">
@@ -74,7 +80,8 @@ export default function EditInvoiceForm({
                 type="number"
                 step="0.01"
                 defaultValue={invoice.amount}
-                placeholder="Enter USD amount"
+                readOnly={itemized}
+                placeholder={t("Enter USD amount")}
                 className="peer block w-full rounded-md border border-gray-200 py-2 pl-10 text-sm outline-2 placeholder:text-gray-500"
                 aria-describedby="amount-error"
               />
@@ -93,7 +100,7 @@ export default function EditInvoiceForm({
         {/* Invoice Status */}
         <fieldset aria-describedby="status-error">
           <legend className="mb-2 block text-sm font-medium">
-            Set the invoice status
+            {t("Set the invoice status")}
           </legend>
           <div className="rounded-md border border-gray-200 bg-white px-[14px] py-3">
             <div className="flex gap-4">
@@ -110,7 +117,7 @@ export default function EditInvoiceForm({
                   htmlFor="pending"
                   className="ml-2 flex cursor-pointer items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600"
                 >
-                  Pending <ClockIcon className="h-4 w-4" />
+                  {t("Pending")} <ClockIcon className="h-4 w-4" />
                 </label>
               </div>
               <div className="flex items-center">
@@ -126,7 +133,7 @@ export default function EditInvoiceForm({
                   htmlFor="paid"
                   className="ml-2 flex cursor-pointer items-center gap-1.5 rounded-full bg-green-500 px-3 py-1.5 text-xs font-medium text-white"
                 >
-                  Paid <CheckIcon className="h-4 w-4" />
+                  {t("Paid")} <CheckIcon className="h-4 w-4" />
                 </label>
               </div>
             </div>
@@ -142,7 +149,7 @@ export default function EditInvoiceForm({
       </div>
       <div aria-live="polite" aria-atomic="true">
         {state.message && (
-          <p className="mt-2 text-sm text-red-500">{state.message}</p>
+          <p className="mt-2 text-sm text-red-500">{t(state.message)}</p>
         )}
       </div>
       <div className="mt-6 flex justify-end gap-4">
@@ -150,9 +157,9 @@ export default function EditInvoiceForm({
           href="/dashboard/invoices"
           className="flex h-10 items-center rounded-lg bg-gray-100 px-4 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200"
         >
-          Cancel
+          {t("Cancel")}
         </Link>
-        <Button type="submit">Edit Invoice</Button>
+        <Button type="submit">{t("Edit Invoice")}</Button>
       </div>
     </form>
   );

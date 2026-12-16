@@ -1,3 +1,4 @@
+import { getTranslations } from "@/app/lib/dashboard-display";
 import {
   BanknotesIcon,
   ClockIcon,
@@ -15,6 +16,7 @@ const iconMap = {
 };
 
 export default async function CardWrapper() {
+  const t = await getTranslations();
   const {
     numberOfInvoices,
     numberOfCustomers,
@@ -24,11 +26,11 @@ export default async function CardWrapper() {
 
   return (
     <>
-      <Card title="Collected" value={totalPaidInvoices} type="collected" />
-      <Card title="Pending" value={totalPendingInvoices} type="pending" />
-      <Card title="Total Invoices" value={numberOfInvoices} type="invoices" />
+      <Card title={t("Collected")} value={totalPaidInvoices} type="collected" />
+      <Card title={t("Pending")} value={totalPendingInvoices} type="pending" />
+      <Card title={t("Total Invoices")} value={numberOfInvoices} type="invoices" />
       <Card
-        title="Total Customers"
+        title={t("Total Customers")}
         value={numberOfCustomers}
         type="customers"
       />

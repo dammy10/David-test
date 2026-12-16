@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from "@/app/ui/preferences-provider";
 
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -97,6 +98,7 @@ function PaginationArrow({
   direction: 'left' | 'right';
   isDisabled?: boolean;
 }) {
+  const t = useTranslations();
   const className = clsx(
     'flex h-10 w-10 items-center justify-center rounded-md border',
     {
@@ -120,7 +122,7 @@ function PaginationArrow({
     <Link
       className={className}
       href={href}
-      aria-label={direction === 'left' ? 'Previous page' : 'Next page'}
+      aria-label={direction === 'left' ? t("Previous page") : t("Next page")}
     >
       {icon}
     </Link>

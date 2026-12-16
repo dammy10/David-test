@@ -1,3 +1,4 @@
+import { getTranslations } from "@/app/lib/dashboard-display";
 import Pagination from "@/app/ui/invoices/pagination";
 import Search from "@/app/ui/search";
 import Table from "@/app/ui/invoices/table";
@@ -8,9 +9,10 @@ import { Suspense } from "react";
 import { fetchInvoicesPages } from "@/app/lib/data";
 import { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Invoices",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return { title: t("Invoices") };
+}
 
 export default async function Page(props: {
   searchParams?: Promise<{
@@ -18,6 +20,7 @@ export default async function Page(props: {
     page?: string;
   }>;
 }) {
+  const t = await getTranslations();
   const searchParams = await props.searchParams;
   const query = searchParams?.query || "";
   const currentPage = Number(searchParams?.page) || 1;
@@ -25,10 +28,10 @@ export default async function Page(props: {
   return (
     <div className="w-full">
       <div className="flex w-full items-center justify-between">
-        <h1 className={`${lusitana.className} text-2xl`}>Invoices</h1>
+        <h1 className={`${lusitana.className} text-2xl`}>{t("Invoices")}</h1>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 md:mt-8">
-        <Search placeholder="Search invoices..." />
+        <Search placeholder={t("Search invoices...")} />
         <CreateInvoice />
       </div>
       <Suspense key={query + currentPage} fallback={<InvoicesTableSkeleton />}>
@@ -41,7 +44,7 @@ export default async function Page(props: {
             <div
               className="h-10 w-48 animate-pulse rounded bg-gray-100"
               role="status"
-              aria-label="Loading pagination"
+              aria-label={t("Loading pagination")}
             />
           }
         >

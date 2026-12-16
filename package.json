@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix nextjs-dashboard run build --",
+    "dev": "npm --prefix nextjs-dashboard run dev --",
+    "start": "npm --prefix nextjs-dashboard run start --",
+    "lint": "npm --prefix nextjs-dashboard run lint --"
+  }
+}

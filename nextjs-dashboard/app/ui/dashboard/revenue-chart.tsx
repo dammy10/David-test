@@ -1,3 +1,4 @@
+import { getTranslations } from "@/app/lib/dashboard-display";
 import { generateYAxis } from "@/app/lib/utils";
 import { CalendarIcon } from "@heroicons/react/24/outline";
 import { lusitana } from "@/app/ui/fonts";
@@ -17,19 +18,20 @@ const formatRevenueAmount = (amount: number) =>
 // https://airbnb.io/visx/
 
 export default async function RevenueChart() {
+  const t = await getTranslations();
   const revenue: Revenue[] = await fetchRevenue();
 
   const chartHeight = 350;
   const { yAxisLabels, topLabel } = generateYAxis(revenue);
 
   if (!revenue || revenue.length === 0) {
-    return <p className="mt-4 text-gray-600">No data available.</p>;
+    return <p className="mt-4 text-gray-600">{t("No data available.")}</p>;
   }
 
   return (
     <div className="w-full md:col-span-4">
       <h2 className={`${lusitana.className} mb-4 text-xl md:text-2xl`}>
-        Recent Revenue
+        {t("Recent Revenue")}
       </h2>
       {/* NOTE: Uncomment this code in Chapter 7 */}
 
@@ -45,17 +47,17 @@ export default async function RevenueChart() {
           </div>
 
           {revenue.map((month) => (
-            <div key={month.month} className="flex flex-col items-center gap-2">
+            <div key={t(month.month)} className="flex flex-col items-center gap-2">
               <div
                 className="flex h-[350px] w-full items-end justify-center gap-1"
                 role="group"
-                aria-label={`${month.month} invoice amounts`}
+                aria-label={t('{month} invoice amounts', { month: t(month.month) })}
               >
                 <div
                   className="w-1/2 cursor-pointer rounded-t-sm bg-blue-500 hover:brightness-90"
                   role="img"
-                  aria-label={`${month.month} paid: ${formatRevenueAmount(month.paid)}`}
-                  title={`${month.month} paid: ${formatRevenueAmount(month.paid)}`}
+                  aria-label={t('{month} paid: {amount}', { month: t(month.month), amount: formatRevenueAmount(month.paid) })}
+                  title={t('{month} paid: {amount}', { month: t(month.month), amount: formatRevenueAmount(month.paid) })}
                   style={{
                     height: `${Math.min(
                       chartHeight,
@@ -66,8 +68,8 @@ export default async function RevenueChart() {
                 <div
                   className="w-1/2 cursor-pointer rounded-t-sm bg-gray-300 hover:brightness-90"
                   role="img"
-                  aria-label={`${month.month} pending: ${formatRevenueAmount(month.pending)}`}
-                  title={`${month.month} pending: ${formatRevenueAmount(month.pending)}`}
+                  aria-label={t('{month} pending: {amount}', { month: t(month.month), amount: formatRevenueAmount(month.pending) })}
+                  title={t('{month} pending: {amount}', { month: t(month.month), amount: formatRevenueAmount(month.pending) })}
                   style={{
                     height: `${Math.min(
                       chartHeight,
@@ -77,7 +79,7 @@ export default async function RevenueChart() {
                 />
               </div>
               <p className="-rotate-90 text-sm text-gray-600 sm:rotate-0">
-                {month.month}
+                {t(month.month)}
               </p>
             </div>
           ))}
@@ -85,15 +87,15 @@ export default async function RevenueChart() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-2 pt-6">
           <div className="flex items-center">
             <CalendarIcon className="h-5 w-5 text-gray-500" />
-            <h3 className="ml-2 text-sm text-gray-500">Last 12 months</h3>
+            <h3 className="ml-2 text-sm text-gray-500">{t("Last 12 months")}</h3>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <span className="h-3 w-3 rounded-sm bg-blue-500" />
-            Paid
+            {t("Paid")}
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <span className="h-3 w-3 rounded-sm bg-gray-300" />
-            Pending
+            {t("Pending")}
           </div>
         </div>
       </div>

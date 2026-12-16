@@ -147,7 +147,7 @@ export async function fetchFilteredInvoices(
       SELECT
         invoices.id,
         invoices.amount,
-        invoices.date,
+        invoices.date::text AS date,
         invoices.status,
         customers.name,
         customers.email,
@@ -194,6 +194,7 @@ export async function fetchInvoicesPages(query: string) {
 }
 
 export async function fetchInvoiceById(id: string) {
+  if (!UUID_PATTERN.test(id)) return null;
   try {
     if (SKIP_DB_DURING_BUILD) return null;
     const data = await sql<InvoiceForm[]>`
@@ -201,7 +202,7 @@ export async function fetchInvoiceById(id: string) {
         invoices.id,
         invoices.customer_id,
         invoices.amount,
-        invoices.status
+        invoices.status, invoices.recurring_bill_id
       FROM invoices
       WHERE invoices.id = ${id};
     `;
@@ -288,6 +289,7 @@ export async function fetchCustomersPages(query: string): Promise<number> {
 }
 
 export type CustomerInvoice = {
+  items: string | null;
   id: string;
   date: string;
   amount: number;
@@ -297,7 +299,7 @@ export type CustomerInvoice = {
 export type CustomerProfile = {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   image_url: string;
   total_invoices: number;
   total_pending: number;
@@ -328,7 +330,9 @@ export async function fetchCustomerById(
     `;
     if (!rows[0]) return null;
     const invoices = await sql<CustomerInvoice[]>`
-      SELECT id, date::text AS date, amount, status
+      SELECT id, date::text AS date, amount, status,
+        (SELECT string_agg(concat(item.quantity, ' × ', item.name), ', ' ORDER BY item.position)
+          FROM invoice_items item WHERE item.invoice_id = invoices.id) AS items
       FROM invoices
       WHERE customer_id = ${id}
       ORDER BY date DESC, id DESC

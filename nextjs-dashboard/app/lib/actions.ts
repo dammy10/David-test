@@ -2,68 +2,187 @@
 
 import { auth, signIn } from "@/auth";
 import { AuthError } from "next-auth";
+import { z } from "zod";
 import {
   getOAuthProviderCredentials,
   type OAuthProviderId,
 } from "@/app/lib/auth-providers";
-import { CUSTOMER_AVATARS, CustomerSchema, InvoiceSchema } from "./schemas";
+import { CUSTOMER_AVATARS, CustomerSchema, InvoiceSchema, OrderCustomerSchema } from "./schemas";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 // import postgres from "postgres";
 import { sql } from "./db";
+import { billingDate } from "./billing";
+import { invoiceItemsInput, scheduleInput } from "./billing-input";
 
 export type State = {
   errors?: {
     customerId?: string[];
+    customerName?: string[];
+    customerEmail?: string[];
     amount?: string[];
     status?: string[];
   };
   message?: string | null;
 };
 
-export async function createInvoice(prevState: State, formData: FormData) {
-  if (!(await auth())?.user) redirect("/login");
-  const validatedFields = InvoiceSchema.safeParse({
-    customerId: formData.get("customerId"),
-    amount: formData.get("amount"),
-    status: formData.get("status"),
-  });
+async function snapshotInvoiceItems(
+  transaction: import("postgres").TransactionSql,
+  items: Extract<ReturnType<typeof invoiceItemsInput.safeParse>, { success: true }>["data"],
+) {
+  const products = items.length
+    ? await transaction<{ id: string; name: string }[]>`
+        SELECT id, name FROM products
+        WHERE active AND id IN ${transaction(items.map((item) => item.productId))}
+        FOR SHARE
+      `
+    : [];
+  const names = new Map(products.map(({ id, name }) => [id, name]));
+  if (items.some((item) => !names.has(item.productId))) return null;
 
+  return items.map((item, index) => ({
+    position: index + 1,
+    product_id: item.productId,
+    name: names.get(item.productId)!,
+    quantity: item.quantity,
+    unit_price: item.price,
+  }));
+}
+
+export async function createInvoice(_prevState: State, formData: FormData): Promise<State> {
+  if (!(await auth())?.user) redirect("/login");
+
+  const parsedItems = invoiceItemsInput.safeParse(formData.get("items") ?? "[]");
+  if (!parsedItems.success) return { message: "Check each item, quantity, and unit price." };
+  const items = parsedItems.data;
+  const total = items.reduce((sum, item) => sum + item.quantity * item.price, 0);
+  const recurring = formData.get("billingMode") === "recurring";
+  const today = billingDate();
+  const schedule = scheduleInput.safeParse({
+    cadence: formData.get("cadence"),
+    firstDate: formData.get("firstDate"),
+  });
+  if (recurring && (!schedule.success || schedule.data.firstDate < today || items.length === 0)) {
+    return { message: "Select a cadence, a first invoice date from today onward, and at least one line item." };
+  }
+
+  const selectedCustomer = formData.get("customerId");
+  const isNewCustomer = selectedCustomer === "new";
+  const newCustomer = isNewCustomer ? OrderCustomerSchema.safeParse({
+    name: formData.get("customerName"),
+    email: formData.get("customerEmail") ?? "",
+  }) : undefined;
+  if (newCustomer && !newCustomer.success) {
+    const { name, email } = newCustomer.error.flatten().fieldErrors;
+    return {
+      errors: { customerName: name, customerEmail: email },
+      message: "Check the new customer's details.",
+    };
+  }
+  if (!isNewCustomer && (typeof selectedCustomer !== "string" || !UUID_PATTERN_FOR_ACTION.test(selectedCustomer))) {
+    return { errors: { customerId: ["Please select a customer."] } };
+  }
+
+  const validatedFields = InvoiceSchema.safeParse({
+    customerId: selectedCustomer,
+    amount: items.length ? total / 100 : formData.get("amount"),
+    status: recurring ? "pending" : formData.get("status"),
+  });
   if (!validatedFields.success) {
     return {
       errors: validatedFields.error.flatten().fieldErrors,
-      message: "Missing Fields. Failed to Create Invoice.",
+      message: "Check the invoice details and try again.",
     };
   }
-
-  const { customerId, amount, status } = validatedFields.data;
-
-  const amountInCents = amount * 100;
-  const date = new Date().toISOString().split("T")[0];
+  const { amount, status } = validatedFields.data;
+  const cents = items.length ? total : Math.round(amount * 100);
+  if (cents < 1 || cents > 2147483647) return { message: "Enter a total between $0.01 and $21,474,836.47." };
 
   try {
-    await sql`
-      INSERT INTO invoices (customer_id, amount, status, date)
-      VALUES (${customerId}, ${amountInCents}, ${status}, ${date})
-    `;
+    const saved = await sql.begin(async (transaction) => {
+      const rows = await snapshotInvoiceItems(transaction, items);
+      if (!rows) return false;
+
+      let customerId = validatedFields.data.customerId;
+      if (newCustomer?.success) {
+        const { name, email } = newCustomer.data;
+        const [customer] = await transaction<{ id: string }[]>`
+          INSERT INTO customers (name, email, image_url)
+          VALUES (${name}, ${email}, ${CUSTOMER_AVATARS[0]}) RETURNING id
+        `;
+        customerId = customer.id;
+      }
+
+      if (recurring && schedule.success) {
+        const { cadence, firstDate } = schedule.data;
+        const [bill] = await transaction<{ id: string }[]>`
+          INSERT INTO recurring_bills (customer_id, cadence, first_date, next_date)
+          VALUES (${customerId}, ${cadence}, ${firstDate}, ${firstDate}) RETURNING id
+        `;
+        await transaction`INSERT INTO recurring_bill_items ${transaction(rows.map((row) => ({ ...row, recurring_bill_id: bill.id })))}`;
+      } else {
+        const [invoice] = await transaction<{ id: string }[]>`
+          INSERT INTO invoices (customer_id, amount, status, date)
+          VALUES (${customerId}, ${cents}, ${status}, ${today}) RETURNING id
+        `;
+        if (rows.length) {
+          await transaction`INSERT INTO invoice_items ${transaction(rows.map((row) => ({ ...row, invoice_id: invoice.id })))}`;
+        }
+      }
+      return true;
+    });
+    if (!saved) return { message: "A selected item is no longer available. Reload the page and choose an active item." };
   } catch (error) {
-    // We'll also log the error to the console for now
+    if (newCustomer?.success && newCustomer.data.email && isDuplicateEmail(error)) {
+      return {
+        errors: { customerEmail: ["This email belongs to an existing customer. Select them from the customer list."] },
+        message: "Choose the existing customer or check the email address.",
+      };
+    }
     console.error(error);
-    return {
-      message: "Database Error: Failed to Create Invoice.",
-    };
+    return { message: "The bill could not be saved. Try again." };
   }
 
-  revalidatePath("/dashboard/invoices");
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
+  if (recurring) redirect("/dashboard/products?notice=Recurring%20schedule%20created.");
   redirect("/dashboard/invoices");
+}
+
+
+export async function attachInvoiceItems(id: string, _state: State, formData: FormData): Promise<State> {
+  if (!(await auth())?.user) redirect("/login");
+  const parsed = invoiceItemsInput.safeParse(formData.get("items"));
+  if (!parsed.success || !parsed.data.length) return { message: "Add at least one valid line item." };
+  const total = parsed.data.reduce((sum, item) => sum + item.quantity * item.price, 0);
+
+  try {
+    const message = await sql.begin(async (transaction) => {
+      const [invoice] = await transaction<{ amount: number; recurring_bill_id: string | null }[]>`
+        SELECT amount, recurring_bill_id FROM invoices WHERE id = ${id} FOR UPDATE
+      `;
+      if (!invoice) return "This invoice is no longer available.";
+      const [existing] = await transaction`SELECT 1 FROM invoice_items WHERE invoice_id = ${id} LIMIT 1`;
+      if (existing || invoice.recurring_bill_id) return "This invoice already has billing details. Reload to view them.";
+      if (invoice.amount !== total) return "The line items must add up to the saved invoice total.";
+      const rows = await snapshotInvoiceItems(transaction, parsed.data);
+      if (!rows) return "A selected item is no longer available. Reload and select an active item.";
+      await transaction`INSERT INTO invoice_items ${transaction(rows.map((row) => ({ ...row, invoice_id: id })))}`;
+      return null;
+    });
+    if (message) return { message };
+  } catch (error) {
+    console.error(error);
+    return { message: "The line items could not be saved. Try again." };
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/products?notice=Invoice%20items%20saved.");
 }
 
 export async function updateInvoice(
   id: string,
   prevState: State,
   formData: FormData,
-) {
+): Promise<State> {
   if (!(await auth())?.user) redirect("/login");
   const validatedFields = InvoiceSchema.safeParse({
     customerId: formData.get("customerId"),
@@ -79,14 +198,20 @@ export async function updateInvoice(
   }
 
   const { customerId, amount, status } = validatedFields.data;
-  const amountInCents = amount * 100;
+  const amountInCents = Math.round(amount * 100);
 
   try {
-    await sql`
+    await sql.begin(async (transaction) => {
+      await transaction`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`;
+      await transaction`
         UPDATE invoices
-        SET customer_id = ${customerId}, amount = ${amountInCents}, status = ${status}
+        SET customer_id = CASE WHEN recurring_bill_id IS NULL THEN ${customerId}::uuid ELSE customer_id END,
+            amount = CASE WHEN EXISTS (SELECT 1 FROM invoice_items WHERE invoice_id = invoices.id)
+              THEN amount ELSE ${amountInCents}::integer END,
+            status = ${status}
         WHERE id = ${id}
       `;
+    });
   } catch (error) {
     // We'll also log the error to the console for now
     console.error(error);
@@ -239,7 +364,8 @@ export async function updateCustomer(
   if (!(await auth())?.user) redirect("/login");
   if (!UUID_PATTERN_FOR_ACTION.test(id)) return { message: 'Invalid customer ID.' };
   const values = customerValues(formData);
-  const validated = CustomerSchema.safeParse(values);
+  const editSchema = CustomerSchema.extend({ email: CustomerSchema.shape.email.or(z.literal('')) });
+  const validated = editSchema.safeParse(values);
   if (!validated.success) {
     return {
       errors: validated.error.flatten().fieldErrors,
@@ -253,7 +379,7 @@ export async function updateCustomer(
   }
   try {
     const result = await sql`
-      UPDATE customers SET name = ${validated.data.name}, email = ${validated.data.email}, image_url = ${validated.data.image_url}
+      UPDATE customers SET name = ${validated.data.name}, email = COALESCE(NULLIF(${validated.data.email}, ''), email), image_url = ${validated.data.image_url}
       WHERE id = ${id} RETURNING id
     `;
     if (result.length === 0) return { message: 'This customer no longer exists.' };

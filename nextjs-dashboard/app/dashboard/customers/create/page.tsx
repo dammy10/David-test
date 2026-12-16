@@ -1,14 +1,19 @@
+import { getTranslations } from "@/app/lib/dashboard-display";
 import Breadcrumbs from '@/app/ui/invoices/breadcrumbs';
 import CustomerForm from '@/app/ui/customers/customer-form';
 
-export const metadata = { title: 'Create Customer' };
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t("Create Customer") };
+}
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations();
   return (
     <main>
       <Breadcrumbs breadcrumbs={[
-        { label: 'Customers', href: '/dashboard/customers' },
-        { label: 'Create Customer', href: '/dashboard/customers/create', active: true },
+        { label: t("Customers"), href: '/dashboard/customers' },
+        { label: t("Create Customer"), href: '/dashboard/customers/create', active: true },
       ]} />
       <CustomerForm />
     </main>

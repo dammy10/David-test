@@ -12,7 +12,7 @@ export type User = {
 export type Customer = {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   image_url: string;
 };
 
@@ -36,7 +36,7 @@ export type LatestInvoice = {
   id: string;
   name: string;
   image_url: string;
-  email: string;
+  email: string | null;
   amount: string;
 };
 
@@ -49,7 +49,7 @@ export type InvoicesTable = {
   id: string;
   customer_id: string;
   name: string;
-  email: string;
+  email: string | null;
   image_url: string;
   date: string;
   amount: number;
@@ -59,7 +59,7 @@ export type InvoicesTable = {
 export type CustomersTableType = {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   image_url: string;
   total_invoices: number;
   total_pending: number;
@@ -69,7 +69,7 @@ export type CustomersTableType = {
 export type FormattedCustomersTable = {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   image_url: string;
   total_invoices: number;
   total_pending: string;
@@ -82,6 +82,7 @@ export type CustomerField = {
 };
 
 export type InvoiceForm = {
+  recurring_bill_id?: string | null;
   id: string;
   customer_id: string;
   amount: number;

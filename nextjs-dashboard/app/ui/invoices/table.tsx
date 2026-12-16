@@ -1,8 +1,11 @@
+import { formatDashboardDate } from "@/app/lib/dashboard-display";
+import { readPreferences } from "@/app/lib/preferences";
+import { translator } from "@/app/lib/translations";
 import Image from "next/image";
 import { UpdateInvoice } from "@/app/ui/invoices/buttons";
 import DeleteInvoice from "@/app/ui/invoices/delete-invoice";
 import InvoiceStatus from "@/app/ui/invoices/status";
-import { formatDateToLocal, formatCurrency } from "@/app/lib/utils";
+import { formatCurrency } from "@/app/lib/utils";
 import { fetchFilteredInvoices } from "@/app/lib/data";
 import type { InvoicesTable } from "@/app/lib/definitions";
 
@@ -13,6 +16,8 @@ export default async function InvoicesTable({
   query: string;
   currentPage: number;
 }) {
+  const preferences = await readPreferences();
+  const t = translator(preferences.language);
   const invoices: InvoicesTable[] = await fetchFilteredInvoices(
     query,
     currentPage,
@@ -49,7 +54,7 @@ export default async function InvoicesTable({
                     <p className="text-xl font-medium">
                       {formatCurrency(invoice.amount)}
                     </p>
-                    <p>{formatDateToLocal(invoice.date)}</p>
+                    <p>{formatDashboardDate(invoice.date, preferences)}</p>
                   </div>
                   <div className="flex justify-end gap-2">
                     <UpdateInvoice id={invoice.id} />
@@ -63,22 +68,22 @@ export default async function InvoicesTable({
             <thead className="rounded-lg text-left text-sm font-normal">
               <tr>
                 <th scope="col" className="px-4 py-5 font-medium sm:pl-6">
-                  Customer
+                  {t("Customer")}
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
-                  Email
+                  {t("Email")}
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
-                  Amount
+                  {t("Amount")}
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
-                  Date
+                  {t("Date")}
                 </th>
                 <th scope="col" className="px-3 py-5 font-medium">
-                  Status
+                  {t("Status")}
                 </th>
                 <th scope="col" className="relative py-3 pl-6 pr-3">
-                  <span className="sr-only">Edit</span>
+                  <span className="sr-only">{t("Edit")}</span>
                 </th>
               </tr>
             </thead>
@@ -107,7 +112,7 @@ export default async function InvoicesTable({
                     {formatCurrency(invoice.amount)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3">
-                    {formatDateToLocal(invoice.date)}
+                    {formatDashboardDate(invoice.date, preferences)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3">
                     <InvoiceStatus status={invoice.status} />

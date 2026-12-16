@@ -16,3 +16,126 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='system'] {
+  color-scheme: light dark;
+}
+
+@supports (color: light-dark(black, white)) {
+  :root[data-theme] {
+    --app-canvas: light-dark(#ffffff, #0b1322);
+    --app-panel: light-dark(#ffffff, #182538);
+    --app-panel-muted: light-dark(#f9fafb, #111c2c);
+    --app-panel-inset: light-dark(#f3f4f6, #223147);
+    --app-line: light-dark(#e5e7eb, #35455c);
+    --app-control-line: light-dark(#d1d5db, #596e8c);
+    --app-text: light-dark(#111827, #edf3fa);
+    --app-text-secondary: light-dark(#4b5563, #bdcadd);
+    --app-text-muted: light-dark(#6b7280, #a5b6cd);
+    --app-blue-panel: light-dark(#eff6ff, #172c49);
+    --app-focus: light-dark(#2563eb, #93c5fd);
+  }
+
+  :root[data-theme] body {
+    background-color: var(--app-canvas);
+    color: light-dark(#000000, #edf3fa);
+  }
+
+  /* Map the existing utility palette to themed surfaces and text. */
+  :root[data-theme] :where(.bg-white) { background-color: var(--app-panel); }
+  :root[data-theme] :where(.bg-gray-50) { background-color: var(--app-panel-muted); }
+  :root[data-theme] :where(.bg-gray-100),
+  :root[data-theme] :where(.hover\:bg-gray-100):hover { background-color: var(--app-panel-inset); }
+  :root[data-theme] :where(.bg-gray-200),
+  :root[data-theme] :where(.hover\:bg-gray-200):hover { background-color: var(--app-line); }
+  :root[data-theme] :where(.bg-gray-300) { background-color: light-dark(#d1d5db, #8595ac); }
+
+  :root[data-theme] :where(.bg-blue-50),
+
+  :root[data-theme] :where(.hover\:bg-blue-50):hover { background-color: var(--app-blue-panel); }
+  :root[data-theme] :where(.bg-blue-100) { background-color: light-dark(#dbeafe, #243e60); }
+  :root[data-theme] :where(.bg-sky-100),
+  :root[data-theme] :where(.hover\:bg-sky-100):hover { background-color: light-dark(#e0f2fe, #203b5b); }
+  :root[data-theme] :where(.bg-green-50) { background-color: light-dark(#f0fdf4, #102d26); }
+  :root[data-theme] :where(.bg-red-50),
+  :root[data-theme] :where(.hover\:bg-red-50):hover { background-color: light-dark(#fef2f2, #3e2330); }
+
+  :root[data-theme] :where(.bg-blue-500) { background-color: light-dark(#0070f3, #1d4ed8); }
+  :root[data-theme] :where(.bg-blue-600) { background-color: light-dark(#2f6feb, #1e40af); }
+  :root[data-theme] :where(.hover\:bg-blue-400):hover { background-color: light-dark(#2589fe, #2563eb); }
+  :root[data-theme] :where(.hover\:bg-blue-500):hover { background-color: light-dark(#0070f3, #1d4ed8); }
+  :root[data-theme] :where(.active\:bg-blue-600):active { background-color: light-dark(#2f6feb, #1e40af); }
+  :root[data-theme] :where(.bg-green-500) { background-color: light-dark(#22c55e, #15803d); }
+
+  :root[data-theme] :where(.text-gray-900),
+  :root[data-theme] .peer:focus ~ :where(.peer-focus\:text-gray-900) { color: var(--app-text); }
+  :root[data-theme] :where(.text-black) { color: light-dark(#000000, #edf3fa); }
+  :root[data-theme] :where(.text-gray-800) { color: light-dark(#1f2937, #e1eaf6); }
+  :root[data-theme] :where(.text-gray-700) { color: light-dark(#374151, #cdd9e9); }
+  :root[data-theme] :where(.text-gray-600) { color: var(--app-text-secondary); }
+  :root[data-theme] :where(.text-gray-500) { color: var(--app-text-muted); }
+  :root[data-theme] :where(.text-gray-400) { color: light-dark(#9ca3af, #91a4bc); }
+  :root[data-theme] :where(.text-gray-300) { color: light-dark(#d1d5db, #7d90aa); }
+
+  :root[data-theme] :where(.text-blue-500) { color: light-dark(#0070f3, #93c5fd); }
+  :root[data-theme] :where(.text-blue-600),
+  :root[data-theme] :where(.hover\:text-blue-600):hover { color: light-dark(#2f6feb, #93c5fd); }
+  :root[data-theme] :where(.text-blue-700),
+  :root[data-theme] :where(.hover\:text-blue-700):hover { color: light-dark(#1d4ed8, #a6ceff); }
+  :root[data-theme] :where(.text-blue-800) { color: light-dark(#1e40af, #bddcff); }
+  :root[data-theme] :where(.text-blue-900) { color: light-dark(#1e3a8a, #c5dfff); }
+  :root[data-theme] :where(.text-green-700) { color: light-dark(#15803d, #86efac); }
+  :root[data-theme] :where(.text-red-500) { color: light-dark(#ef4444, #fca5a5); }
+  :root[data-theme] :where(.text-red-600) { color: light-dark(#dc2626, #fca5a5); }
+  :root[data-theme] :where(.text-red-700) { color: light-dark(#b91c1c, #fecaca); }
+
+  :root[data-theme] :where(.border, .border-b, .border-t, .border-l, .border-r, .border-gray-200),
+  :root[data-theme] :where(.divide-y > :not([hidden]) ~ :not([hidden])) {
+    border-color: var(--app-line);
+  }
+
+  :root[data-theme] :where(.border-gray-100) { border-color: light-dark(#f3f4f6, #2a3950); }
+  :root[data-theme] :where(.border-gray-300) { border-color: var(--app-control-line); }
+  :root[data-theme] :where(.border-blue-100) { border-color: light-dark(#dbeafe, #304b70); }
+  :root[data-theme] :where(.border-blue-600, .has-\[\:checked\]\:border-blue-600:has(:checked)) {
+    border-color: light-dark(#2f6feb, #60a5fa);
+  }
+
+  /* Preserve native pickers while adapting Tailwind Forms controls. */
+  :root[data-theme] :where(input:not([type='hidden'], [type='checkbox'], [type='radio']), select, textarea) {
+    background-color: var(--app-panel);
+    color: var(--app-text);
+  }
+
+  :root[data-theme] :where(input[type='checkbox'], input[type='radio']) {
+    border-color: var(--app-control-line);
+  }
+
+  :root[data-theme] :where(input[type='checkbox']:checked, input[type='radio']:checked) {
+    background-color: #2563eb;
+    border-color: light-dark(transparent, #60a5fa);
+  }
+
+  :root[data-theme] :where(input, textarea)::placeholder { color: var(--app-text-muted); }
+
+  :root[data-theme] :where(input, select, textarea):focus {
+    border-color: var(--app-focus);
+    --tw-ring-color: var(--app-focus);
+  }
+
+  :root[data-theme] :where(a, button, summary, input, select, textarea):focus-visible {
+    outline-color: var(--app-focus);
+  }
+
+  :root[data-theme] :where(.before\:via-white\/60)::before {
+    --tw-gradient-stops: var(--tw-gradient-from), light-dark(rgb(255 255 255 / 60%), rgb(148 163 184 / 13%)) var(--tw-gradient-via-position), var(--tw-gradient-to);
+  }
+}

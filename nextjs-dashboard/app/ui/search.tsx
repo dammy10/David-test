@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/app/ui/preferences-provider";
 
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ export default function Search({
 }: {
   placeholder?: string;
 }) {
+  const t = useTranslations();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const { push } = useRouter();
@@ -27,7 +29,7 @@ export default function Search({
   return (
     <div className="relative flex flex-1 flex-shrink-0">
       <label htmlFor="search" className="sr-only">
-        Search
+        {t("Search")}
       </label>
       <input
         id="search"
